@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIBE Coder — Quick Prompt Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0D1117;--muted:#57606A;--line:#D0D7DE;--bg:#F6F8FA;--white:#fff;
+  --accent:#0F766E;--accent2:#14B8A6;--al:#CCFBF1;--ad:#0D5E57;
+  --warn:#E53E3E;--r:12px;--r2:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:15px}
+
+.topbar{background:var(--ink);padding:.65rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.brand{display:flex;align-items:center;gap:.5rem}
+.logo{width:26px;height:26px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;color:#fff}
+.brand-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#fff}
+.brand-tag{font-size:10px;color:#8B949E}
+.step-pill{font-size:11px;font-weight:500;color:var(--accent2);background:rgba(20,184,166,.15);padding:.2rem .6rem;border-radius:20px;border:1px solid rgba(20,184,166,.25)}
+
+.prog-wrap{background:#1C2128;height:3px}
+.prog-bar{height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease;width:0%}
+
+.main{max-width:600px;margin:0 auto;padding:1.75rem 1.25rem 4rem}
+
+.step-dots{display:flex;align-items:center;justify-content:center;gap:.4rem;margin-bottom:1.75rem}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--line);transition:all .25s}
+.sdot.done{background:var(--accent)}
+.sdot.active{background:var(--accent);width:22px;border-radius:4px}
+
+.page-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--ink);text-align:center;margin-bottom:.35rem}
+.page-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:1.75rem;line-height:1.5}
+
+.card{background:var(--white);border-radius:var(--r);border:1px solid var(--line);padding:1.5rem;margin-bottom:.75rem;animation:fu .25s ease}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.fl{font-size:13px;font-weight:500;color:var(--ink);margin-bottom:.4rem;display:flex;align-items:center;gap:4px}
+.req{color:var(--warn);font-size:11px}
+.fh{font-size:11px;color:var(--muted);margin-top:3px;font-style:italic}
+.fg{margin-bottom:1.1rem}
+.fg:last-child{margin-bottom:0}
+
+input[type=text],input[type=url],input[type=email],input[type=tel],textarea,select{
+  width:100%;padding:.55rem .8rem;border:1.5px solid var(--line);border-radius:var(--r2);
+  font-size:14px;font-family:'DM Sans',sans-serif;color:var(--ink);background:var(--white);
+  outline:none;transition:border-color .15s
+}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--al)}
+textarea{resize:vertical;min-height:72px;line-height:1.6}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+@media(max-width:500px){.two-col{grid-template-columns:1fr}}
+
+.chip-group{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
+.chip{padding:.28rem .65rem;border-radius:20px;font-size:12px;cursor:pointer;border:1.5px solid var(--line);background:var(--white);color:var(--muted);transition:all .15s;user-select:none;font-family:'DM Sans',sans-serif}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.active{background:var(--al);border-color:var(--accent);color:var(--ad);font-weight:500}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--bg)}
+.toggle-row:last-child{border-bottom:none}
+.tl{font-size:13px;font-weight:500;color:var(--ink)}
+.ts{font-size:11px;color:var(--muted);margin-top:1px}
+.tog{position:relative;width:36px;height:20px;cursor:pointer;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0;position:absolute}
+.sl{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--line);border-radius:10px;transition:.2s}
+.sl:before{content:'';position:absolute;height:14px;width:14px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.tog input:checked+.sl{background:var(--accent)}
+.tog input:checked+.sl:before{transform:translateX(16px)}
+
+.nav-row{display:flex;align-items:center;justify-content:space-between;margin-top:1.25rem;gap:.75rem}
+.btn{padding:.55rem 1.25rem;border-radius:var(--r2);font-size:14px;font-weight:500;cursor:pointer;border:1.5px solid var(--line);background:var(--white);color:var(--ink);font-family:'DM Sans',sans-serif;transition:all .15s}
+.btn:hover{background:var(--bg)}
+.btn-p{background:var(--accent);border-color:var(--accent);color:#fff;flex:1;text-align:center}
+.btn-p:hover{background:var(--ad);border-color:var(--ad)}
+
+.panel{display:none}
+.panel.active{display:block}
+
+.out-card{background:var(--ink);border-radius:var(--r);padding:1.5rem;margin-bottom:.75rem;animation:fu .25s ease}
+.out-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid rgba(255,255,255,.1)}
+.out-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:#fff}
+.out-sub{font-size:11px;color:#8B949E;margin-top:2px}
+.copy-btn{display:flex;align-items:center;gap:.35rem;padding:.45rem 1rem;background:var(--accent);border:none;border-radius:var(--r2);font-size:12px;font-weight:500;color:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.copy-btn:hover{background:var(--ad)}
+.copy-btn.ok{background:#166534}
+.prompt-out{font-family:'DM Mono','Courier New',monospace;font-size:12px;color:#E6EDF3;line-height:1.75;white-space:pre-wrap;word-break:break-word;max-height:380px;overflow-y:auto;padding-right:.25rem}
+.prompt-out::-webkit-scrollbar{width:3px}
+.prompt-out::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+.b44-btn{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;padding:.65rem;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);border-radius:var(--r2);font-size:13px;font-weight:500;color:#E6EDF3;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;margin-top:.65rem;text-decoration:none}
+.b44-btn:hover{background:rgba(255,255,255,.09)}
+.ok-banner{background:#DCFCE7;border:1px solid #4ADE80;border-radius:var(--r2);padding:.55rem .85rem;font-size:12px;color:#166534;margin-top:.65rem;display:none;align-items:center;gap:.4rem}
+
+.tip{background:#FFFBEB;border:1px solid #FCD34D;border-radius:var(--r2);padding:.6rem .85rem;font-size:12px;color:#92400E;margin-bottom:1rem;display:flex;gap:.4rem}
+.tip-icon{flex-shrink:0;margin-top:1px}
+
+.how-box{background:linear-gradient(135deg,#F0FDF4,#ECFDF5);border:1px solid #A7F3D0;border-radius:var(--r);padding:1.1rem 1.25rem;margin-bottom:.75rem}
+.how-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--ad);margin-bottom:.3rem}
+.how-steps{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.how-step{font-size:12px;color:#065F46;display:flex;align-items:center;gap:.3rem}
+.how-arrow{color:#0F766E;font-size:11px}
+
+.err{border-color:var(--warn)!important;box-shadow:0 0 0 3px #FFF5F5!important}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="logo">VC</div>
+    <div>
+      <div class="brand-name">VIBE Coder</div>
+      <div class="brand-tag">Quick Prompt Builder</div>
+    </div>
+  </div>
+  <div class="step-pill" id="step-pill">Step 1 of 3</div>
+</div>
+<div class="prog-wrap"><div class="prog-bar" id="prog"></div></div>
+
+<div class="main">
+
+  <div class="step-dots" id="dots"></div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- PANEL 1 — Your Business       -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel active" id="p1">
+    <div class="page-title">Tell us about your business</div>
+    <div class="page-sub">Just 6 fields — takes under 2 minutes</div>
+
+    <div class="card">
+      <div class="two-col">
+        <div class="fg">
+          <div class="fl">Company Name <span class="req">*</span></div>
+          <input type="text" id="cname" placeholder="e.g., TechFlow Solutions" />
+        </div>
+        <div class="fg">
+          <div class="fl">Your Industry <span class="req">*</span></div>
+          <input type="text" id="industry" placeholder="e.g., IT Services" />
+        </div>
+      </div>
+
+      <div class="fg">
+        <div class="fl">Website URL <span class="req">*</span></div>
+        <input type="url" id="url" placeholder="https://www.yourwebsite.com" />
+      </div>
+
+      <div class="two-col">
+        <div class="fg">
+          <div class="fl">WhatsApp / Phone <span class="req">*</span></div>
+          <input type="tel" id="phone" placeholder="+91XXXXXXXXXX" />
+        </div>
+        <div class="fg">
+          <div class="fl">Leads Email <span class="req">*</span></div>
+          <input type="email" id="email" placeholder="admin@company.com" />
+        </div>
+      </div>
+
+      <div class="fg">
+        <div class="fl">What does your business do? <span class="req">*</span></div>
+        <textarea id="desc" placeholder="e.g., We set up IT infrastructure — networks, data centres, CCTV and AV systems — for large enterprises across India." style="min-height:64px"></textarea>
+        <div class="fh">One or two sentences is enough</div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <div></div>
+      <button class="btn btn-p" onclick="go(2)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- PANEL 2 — Goals & Features    -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="p2">
+    <div class="page-title">What do you want?</div>
+    <div class="page-sub">Pick your conversion goal and features</div>
+
+    <div class="card">
+      <div class="fg">
+        <div class="fl">Primary call-to-action <span class="req">*</span></div>
+        <div class="chip-group" id="cta-grp">
+          <span class="chip active" onclick="one(this,'cta-grp')">Get a Free Quote</span>
+          <span class="chip" onclick="one(this,'cta-grp')">Book a Free Consultation</span>
+          <span class="chip" onclick="one(this,'cta-grp')">Send an Enquiry</span>
+          <span class="chip" onclick="one(this,'cta-grp')">Request a Demo</span>
+          <span class="chip" onclick="one(this,'cta-grp')">Talk to an Expert</span>
+        </div>
+      </div>
+
+      <div class="fg">
+        <div class="fl">Response time promise</div>
+        <select id="resp">
+          <option value="1 hour">Within 1 hour</option>
+          <option value="2 hours">Within 2 hours</option>
+          <option value="4 hours" selected>Within 4 hours</option>
+          <option value="24 hours">Within 24 hours</option>
+          <option value="1 business day">Within 1 business day</option>
+        </select>
+        <div class="fh">Shown in the auto-reply email to every lead</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="fl" style="margin-bottom:.75rem">Include these features</div>
+      <div class="toggle-row">
+        <div><div class="tl">WhatsApp floating button</div><div class="ts">Fixed bottom-right on all pages</div></div>
+        <label class="tog"><input type="checkbox" id="t-wa" checked><span class="sl"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="tl">Sticky header with phone & CTA</div><div class="ts">Stays visible as visitor scrolls</div></div>
+        <label class="tog"><input type="checkbox" id="t-sh" checked><span class="sl"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="tl">Client testimonials section</div><div class="ts">Social proof to build trust</div></div>
+        <label class="tog"><input type="checkbox" id="t-ts" checked><span class="sl"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="tl">Google Sheets lead sync</div><div class="ts">Every inquiry auto-saved to a Sheet</div></div>
+        <label class="tog"><input type="checkbox" id="t-gs" checked><span class="sl"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div><div class="tl">Admin leads dashboard</div><div class="ts">Password-protected panel at /admin</div></div>
+        <label class="tog"><input type="checkbox" id="t-ad" checked><span class="sl"></span></label>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn" onclick="go(1)">← Back</button>
+      <button class="btn btn-p" onclick="go(3)">Generate Prompt →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════ -->
+  <!-- PANEL 3 — Prompt Output       -->
+  <!-- ══════════════════════════════ -->
+  <div class="panel" id="p3">
+    <div class="page-title">Your prompt is ready</div>
+    <div class="page-sub">Copy it and paste into Base44</div>
+
+    <div class="how-box">
+      <div class="how-title">3 steps to launch</div>
+      <div class="how-steps">
+        <div class="how-step">1. Copy prompt</div>
+        <div class="how-arrow">→</div>
+        <div class="how-step">2. Open Base44</div>
+        <div class="how-arrow">→</div>
+        <div class="how-step">3. Paste &amp; press Enter</div>
+      </div>
+    </div>
+
+    <div class="out-card">
+      <div class="out-head">
+        <div>
+          <div class="out-title">Generated Prompt</div>
+          <div class="out-sub">Personalised for your business</div>
+        </div>
+        <button class="copy-btn" id="cbtn" onclick="doCopy()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy
+        </button>
+      </div>
+      <div class="prompt-out" id="pout">Generating...</div>
+      <div class="ok-banner" id="ok-banner">✓ Copied! Now paste into Base44.</div>
+      <a href="https://app.base44.com/" target="_blank" class="b44-btn">
+        Open Base44 →
+      </a>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn" onclick="go(2)">← Edit</button>
+      <button class="btn btn-p" onclick="regen()">↺ Regenerate</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TOTAL = 3;
+let cur = 1;
+
+function dots() {
+  const w = document.getElementById('dots');
+  w.innerHTML = '';
+  for (let i = 1; i <= TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'sdot' + (i < cur ? ' done' : i === cur ? ' active' : '');
+    w.appendChild(d);
+  }
+}
+
+function ui() {
+  const pct = Math.round((cur / TOTAL) * 100);
+  document.getElementById('prog').style.width = pct + '%';
+  document.getElementById('step-pill').textContent = 'Step ' + cur + ' of ' + TOTAL;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('p' + cur).classList.add('active');
+  dots();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (cur === 3) build();
+}
+
+function go(n) {
+  if (n > cur && !validate()) return;
+  cur = n;
+  ui();
+}
+
+function validate() {
+  const map = {
+    1: ['cname', 'industry', 'url', 'phone', 'email', 'desc'],
+    2: []
+  };
+  const fields = map[cur] || [];
+  for (const id of fields) {
+    const el = document.getElementById(id);
+    if (el && !el.value.trim()) {
+      el.classList.add('err');
+      el.focus();
+      setTimeout(() => el.classList.remove('err'), 2500);
+      return false;
+    }
+  }
+  return true;
+}
+
+function one(el, grpId) {
+  document.querySelectorAll('#' + grpId + ' .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function getOne(grpId) {
+  const a = document.querySelector('#' + grpId + ' .chip.active');
+  return a ? a.textContent.trim() : '';
+}
+
+function tog(id) { return document.getElementById(id).checked; }
+function val(id) { return document.getElementById(id).value.trim(); }
+
+function build() {
+  const co = val('cname');
+  const ind = val('industry');
+  const url = val('url');
+  const ph = val('phone');
+  const em = val('email');
+  const desc = val('desc');
+  const cta = getOne('cta-grp') || 'Get a Free Quote';
+  const resp = document.getElementById('resp').value;
+  const wa = tog('t-wa');
+  const sh = tog('t-sh');
+  const ts = tog('t-ts');
+  const gs = tog('t-gs');
+  const ad = tog('t-ad');
+
+  let feat = '';
+  if (wa) feat += '\n- Add a WhatsApp floating button fixed to the bottom-right of every page linked to ' + ph + '.';
+  if (sh) feat += '\n- Add a sticky header that stays visible on scroll with ' + ph + ' and the "' + cta + '" button always visible.';
+  if (ts) feat += '\n- Add a client testimonials section with name, company, and a one-line result for each.';
+
+  let backend = 'Save every inquiry to a Leads table with: Name, Phone, Email, Requirement, Source Page, Submission Date/Time (DD-MM-YYYY IST), Status (default: New). Send an auto-acknowledgement email to the visitor via Resend API saying someone from ' + co + ' will respond within ' + resp + '. Send an instant notification to ' + em + ' with the full inquiry details.';
+  if (gs) backend += ' Sync every lead in real time to a Google Sheet with the same fields — store the Sheet ID in Admin Settings.';
+
+  let adminSection = '';
+  if (ad) adminSection = '\n\nBuild a password-protected Admin Dashboard at /admin where the admin can view all leads in a searchable table, update lead status (New / Contacted / Qualified / Closed), add internal notes, and export to CSV.';
+
+  const prompt =
+`I am going to share the URL of my existing website: ${url}
+
+This is for ${co}, a ${ind} company in India. ${desc}
+
+STEP 1 — AUDIT
+Perform a conversion audit of ${url}. Identify all missing or hard-to-find inquiry touchpoints, all friction points causing visitors to leave without acting, and rate conversion readiness out of 10 with reasons. List fixes in order of highest conversion impact. Then proceed to Step 2 immediately without waiting.
+
+STEP 2 — HOME PAGE REDESIGN
+Redesign the Home Page to maximise inquiry capture. Apply these principles:
+- Place a benefit-driven headline above the fold answering "what you do and who it is for" within 5 seconds.
+- Add a single primary CTA button above the fold: "${cta}" — opens a 3-field form asking Name, Phone (+91), and Requirement.${feat}
+- Ensure mobile page load under 3 seconds.
+- Keep the existing logo and brand name unchanged.
+
+STEP 3 — INQUIRY CAPTURE
+${backend}${adminSection}
+
+The entire system must support Indian phone format +91 and be fully mobile-responsive. Do not stop between steps unless you hit a conflict you cannot resolve independently.`;
+
+  document.getElementById('pout').textContent = prompt;
+}
+
+function doCopy() {
+  const txt = document.getElementById('pout').textContent;
+  const b = document.getElementById('cbtn');
+
+  function onSuccess() {
+    b.textContent = '✓ Copied!';
+    b.classList.add('ok');
+    document.getElementById('ok-banner').style.display = 'flex';
+    setTimeout(() => {
+      b.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy';
+      b.classList.remove('ok');
+      document.getElementById('ok-banner').style.display = 'none';
+    }, 3000);
+  }
+
+  function fallback() {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;border:none;outline:none';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      onSuccess();
+    } catch(e) {
+      b.textContent = 'Select & copy manually';
+      document.getElementById('pout').select && document.getElementById('pout').focus();
+    }
+    document.body.removeChild(ta);
+  }
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(onSuccess).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function regen() { build(); }
+
+ui();
+</script>
+</body>
+</html>
